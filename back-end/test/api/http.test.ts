@@ -7,7 +7,7 @@ import { createApp } from '../../src/app.js';
 import { testDbConfig } from './db-config.js';
 import { expectProblem, TRACE_ID, useTestApp, VALIDATION } from './support.js';
 
-const t = useTestApp({ corsOrigins: ['http://localhost:3000', 'https://app.example.com'] });
+const t = useTestApp({ swagger: true, corsOrigins: ['http://localhost:3000', 'https://app.example.com'] });
 
 /** An app whose pool was never connected, so every query fails, logging into `lines`. */
 function brokenApp(lines: Record<string, unknown>[] = []) {
@@ -96,5 +96,36 @@ describe('CORS', () => {
   it('does not advertise Express', async () => {
     const res = await t.api.get('/health');
     expect(res.headers['x-powered-by']).toBeUndefined();
+  });
+});
+
+describe('Swagger', () => {
+  it('serves the OpenAPI 3.1 document and the UI when enabled', async () => {
+    const doc = await t.api.get('/swagger/v1/swagger.json').expect(200);
+    expect(doc.body.openapi).toBe('3.1.0');
+    expect(Object.keys(doc.body.paths)).toEqual([
+      '/api/v1/customers',
+      '/api/v1/customers/{id}',
+      '/api/v1/policies',
+      '/api/v1/policies/{id}',
+      '/api/v1/policies/{id}/activate',
+      '/api/v1/policies/{id}/cancel',
+    ]);
+    expect(doc.body.components.schemas.PolicyRequest.required).toEqual([
+      'customerId',
+      'productType',
+      'startDate',
+      'endDate',
+      'sumInsured',
+      'premium',
+    ]);
+
+    const ui = await t.api.get('/swagger/').expect(200);
+    expect(ui.text).toContain('swagger-ui');
+  });
+
+  it('is not served when disabled', async () => {
+    const app = createApp({ db: t.db, clock: () => new Date(), logger: pino({ level: 'silent' }) });
+    expectProblem(await request(app).get('/swagger/v1/swagger.json'), 404, 'Route not found.');
   });
 });

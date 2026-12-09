@@ -4,8 +4,10 @@ import express, { type Express } from 'express';
 import type sql from 'mssql';
 import { pino, type Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
+import swaggerUi from 'swagger-ui-express';
 import type { Clock } from './clock.js';
 import { customersRouter } from './customers/routes.js';
+import { openApiDocument } from './http/openapi.js';
 import { problemHandler, unmatchedRoute } from './http/problem.js';
 import { policiesRouter } from './policies/routes.js';
 
@@ -14,6 +16,7 @@ export interface AppOptions {
   clock: Clock;
   logger?: Logger;
   corsOrigins?: readonly string[];
+  swagger?: boolean;
 }
 
 /** A W3C traceparent value; it is the request id in every log line and in ProblemDetails.traceId. */
@@ -26,6 +29,7 @@ export function createApp({
   clock,
   logger = pino(),
   corsOrigins = ['http://localhost:3000'],
+  swagger = false,
 }: AppOptions): Express {
   const app = express();
   app.disable('x-powered-by');
@@ -56,6 +60,18 @@ export function createApp({
       res.status(503).type('text/plain').send('Unhealthy');
     }
   });
+
+  if (swagger) {
+    const document = openApiDocument();
+    app.get('/swagger/v1/swagger.json', (_req, res) => {
+      res.json(document);
+    });
+    app.use(
+      '/swagger',
+      swaggerUi.serve,
+      swaggerUi.setup(undefined, { swaggerOptions: { url: '/swagger/v1/swagger.json' } }),
+    );
+  }
 
   app.use('/api/v1/customers', customersRouter({ db, clock }));
   app.use('/api/v1/policies', policiesRouter({ db, clock }));

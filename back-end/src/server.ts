@@ -27,6 +27,7 @@ try {
     clock: systemClock,
     logger,
     corsOrigins: config.corsOrigins,
+    swagger: config.isDevelopment,
   });
   const server = app.listen(config.port, (err) => {
     if (err) fail(err);
