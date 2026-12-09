@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { insertCustomer } from '../../src/customers/repo.js';
-import { customerBody, expectProblem, GUID, NOW, useTestApp, VALIDATION } from './support.js';
+import { customerBody, expectProblem, GUID, NOW, policyBody, useTestApp, VALIDATION } from './support.js';
 
 const t = useTestApp();
 const CUSTOMERS = '/api/v1/customers';
@@ -274,5 +274,23 @@ describe('DELETE /api/v1/customers/:id', () => {
     for (const id of [UNKNOWN_ID, customer.id, 'x']) {
       expectProblem(await t.api.delete(`${CUSTOMERS}/${id}`), 404, 'Customer not found');
     }
+  });
+
+  it('refuses while the customer has an Active policy, and allows it with only Draft policies', async () => {
+    const customer = await createCustomer();
+    const draft = await t.api.post('/api/v1/policies').send(policyBody(customer.id)).expect(201);
+    const active = await t.api.post('/api/v1/policies').send(policyBody(customer.id)).expect(201);
+    await t.api.post(`/api/v1/policies/${active.body.id}/activate`).expect(200);
+
+    expectProblem(
+      await t.api.delete(`${CUSTOMERS}/${customer.id}`),
+      409,
+      'Cannot delete customer with active policies.',
+      { customerId: ['Customer has active policies.'] },
+    );
+
+    await t.api.post(`/api/v1/policies/${active.body.id}/cancel`).send({ reason: 'Moving abroad' }).expect(200);
+    await t.api.delete(`${CUSTOMERS}/${customer.id}`).expect(204);
+    expect(draft.body.status).toBe('Draft');
   });
 });

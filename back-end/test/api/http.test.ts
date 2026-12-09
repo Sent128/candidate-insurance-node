@@ -44,7 +44,7 @@ describe('errors', () => {
   });
 
   it('answers a JSON body that is not an object with a 400 on the body', async () => {
-    const res = await t.api.post('/api/v1/customers').send([1, 2]);
+    const res = await t.api.post('/api/v1/policies').send([1, 2]);
     expectProblem(res, 400, VALIDATION, { body: ['Request body must be a JSON object.'] });
   });
 

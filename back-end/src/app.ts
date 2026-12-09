@@ -7,6 +7,7 @@ import { pinoHttp } from 'pino-http';
 import type { Clock } from './clock.js';
 import { customersRouter } from './customers/routes.js';
 import { problemHandler, unmatchedRoute } from './http/problem.js';
+import { policiesRouter } from './policies/routes.js';
 
 export interface AppOptions {
   db: sql.ConnectionPool;
@@ -57,6 +58,7 @@ export function createApp({
   });
 
   app.use('/api/v1/customers', customersRouter({ db, clock }));
+  app.use('/api/v1/policies', policiesRouter({ db, clock }));
   app.use(unmatchedRoute);
   app.use(problemHandler);
   return app;
