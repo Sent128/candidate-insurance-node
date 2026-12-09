@@ -1,0 +1,161 @@
+stages: [lint, test, build, package]
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+.backend:
+  image: node:24-alpine
+  cache:
+    key:
+      files: [back-end/package-lock.json]
+    paths:
+      - back-end/node_modules/
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: [back-end/**/*, .gitlab-ci.yml]
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: [back-end/**/*, .gitlab-ci.yml]
+  before_script:
+    - cd back-end
+    - npm ci
+
+backend:lint:
+  extends: .backend
+  stage: lint
+  script:
+    - npm run lint
+
+backend:test:
+  extends: .backend
+  stage: test
+  services:
+    - name: mcr.microsoft.com/mssql/server:2022-latest
+      alias: mssql
+  variables:
+    ACCEPT_EULA: "Y"
+    MSSQL_SA_PASSWORD: "CiOnly!Passw0rd"
+    TEST_DB_CONNECTION_STRING: "Server=mssql,1433;Database=PolicyHubTest;User Id=sa;Password=CiOnly!Passw0rd;TrustServerCertificate=True;"
+  script:
+    - npm run test:ci
+  artifacts:
+    when: always
+    reports:
+      junit: back-end/junit.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: back-end/coverage/cobertura-coverage.xml
+
+backend:build:
+  extends: .backend
+  stage: build
+  script:
+    - npm run build
+  artifacts:
+    paths:
+      - back-end/dist/
+
+frontend:lint:
+  stage: lint
+  image: node:20-alpine
+  cache:
+    key:
+      files: [front-end/package-lock.json]
+    paths:
+      - front-end/node_modules/
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: [front-end/**/*, .gitlab-ci.yml]
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: [front-end/**/*, .gitlab-ci.yml]
+  script:
+    - cd front-end
+    - npm ci
+    - npm run lint
+
+frontend:test:
+  stage: test
+  image: node:20-alpine
+  cache:
+    key:
+      files: [front-end/package-lock.json]
+    paths:
+      - front-end/node_modules/
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: [front-end/**/*, .gitlab-ci.yml]
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: [front-end/**/*, .gitlab-ci.yml]
+  script:
+    - cd front-end
+    - npm ci
+    - npm run test:ci -- --coverage --coverageReporters=cobertura --coverageReporters=text
+  artifacts:
+    when: always
+    reports:
+      junit: front-end/junit.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: front-end/coverage/cobertura-coverage.xml
+
+frontend:build:
+  stage: build
+  image: node:20-alpine
+  cache:
+    key:
+      files: [front-end/package-lock.json]
+    paths:
+      - front-end/node_modules/
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: [front-end/**/*, .gitlab-ci.yml]
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: [front-end/**/*, .gitlab-ci.yml]
+  script:
+    - cd front-end
+    - npm ci
+    - npm run build
+  artifacts:
+    paths:
+      - front-end/.next/
+
+backend:package:
+  stage: package
+  image: docker:24.0.7
+  services:
+    - docker:24.0.7-dind
+  variables:
+    DOCKER_TLS_CERTDIR: ""
+    DOCKER_BUILDKIT: "1"
+    DOCKER_DRIVER: overlay2
+    IMAGE_NAME: $CI_REGISTRY_IMAGE/backend
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: [back-end/**/*, .gitlab-ci.yml]
+  script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - cd back-end
+    - docker build -t $IMAGE_NAME:$CI_COMMIT_SHORT_SHA -t $IMAGE_NAME:latest .
+    - docker push $IMAGE_NAME:$CI_COMMIT_SHORT_SHA
+    - docker push $IMAGE_NAME:latest
+
+frontend:package:
+  stage: package
+  image: docker:24.0.7
+  services:
+    - docker:24.0.7-dind
+  variables:
+    DOCKER_TLS_CERTDIR: ""
+    DOCKER_BUILDKIT: "1"
+    DOCKER_DRIVER: overlay2
+    IMAGE_NAME: $CI_REGISTRY_IMAGE/frontend
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: [front-end/**/*, .gitlab-ci.yml]
+  script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - cd front-end
+    - docker build -t $IMAGE_NAME:$CI_COMMIT_SHORT_SHA -t $IMAGE_NAME:latest .
+    - docker push $IMAGE_NAME:$CI_COMMIT_SHORT_SHA
+    - docker push $IMAGE_NAME:latest
