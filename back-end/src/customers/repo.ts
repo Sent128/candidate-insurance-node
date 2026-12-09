@@ -46,7 +46,6 @@ export async function findCustomer(db: Db, id: CustomerId): Promise<Customer | n
   return rows.max(1).parse(result.recordset)[0] ?? null;
 }
 
-/** Is the national ID or email taken by a non-deleted customer other than `exceptId`? */
 export async function isDuplicate(db: Db, input: CustomerInput, exceptId: CustomerId | null = null): Promise<boolean> {
   const result = await db
     .request()
@@ -89,7 +88,6 @@ export async function insertCustomer(db: Db, input: CustomerInput, now: Date): P
   }
 }
 
-/** Returns null when no non-deleted customer has this id. */
 export async function updateCustomer(
   db: Db,
   id: CustomerId,

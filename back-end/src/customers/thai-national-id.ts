@@ -1,4 +1,3 @@
-/** Check digit for the first 12 digits: (11 - sum(d[i] * (13 - i)) % 11) % 10. */
 export function thaiIdCheckDigit(first12: string): number {
   let sum = 0;
   for (let i = 0; i < 12; i++) sum += (first12.charCodeAt(i) - 48) * (13 - i);

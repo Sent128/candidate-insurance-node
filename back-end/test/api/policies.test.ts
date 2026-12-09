@@ -26,7 +26,6 @@ async function createPolicy(customerId: string, overrides: Record<string, unknow
   return res.body as PolicyJson;
 }
 
-/** Writes a row straight to the database, skipping the API's rules. */
 async function insertRow(customerId: CustomerId, overrides: Partial<PolicyRowInput> = {}) {
   return insertPolicyRow(
     t.db,
@@ -75,7 +74,6 @@ describe('POST /api/v1/policies', () => {
       t.clock.now = new Date(now);
       numbers.push((await createPolicy(customer.id)).policyNumber);
     }
-    // 23:59 UTC on Dec 9 is already Dec 10 in Bangkok; the number still uses the UTC date.
     expect(numbers).toEqual(['POL-20261209-0001', 'POL-20261209-0002', 'POL-20261209-0003', 'POL-20261210-0001']);
   });
 

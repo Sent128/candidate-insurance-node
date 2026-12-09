@@ -12,12 +12,10 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  // Leave the database the way the other test files expect it.
   await migrate(testDbConfig());
   await db.close();
 });
 
-/** Everything about the three tables that another program could depend on. */
 async function describeSchema(db: sql.ConnectionPool) {
   const result = await db.request().query(`
     SELECT t.name AS tableName, c.column_id AS position, c.name AS columnName, ty.name AS typeName,

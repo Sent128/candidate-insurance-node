@@ -19,7 +19,6 @@ export interface AppOptions {
   swagger?: boolean;
 }
 
-/** A W3C traceparent value; it is the request id in every log line and in ProblemDetails.traceId. */
 function newTraceId(): string {
   return `00-${randomBytes(16).toString('hex')}-${randomBytes(8).toString('hex')}-00`;
 }
@@ -38,7 +37,6 @@ export function createApp({
     pinoHttp({
       logger,
       genReqId: newTraceId,
-      // Only method and path: bodies and query strings can hold national IDs.
       serializers: {
         req: (req: { id: unknown; method: string; url: string }) => ({
           id: req.id,

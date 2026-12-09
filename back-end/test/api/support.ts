@@ -12,13 +12,8 @@ export async function emptyTables(db: sql.ConnectionPool): Promise<void> {
   await db.request().batch('DELETE FROM Policies; DELETE FROM Customers; DELETE FROM PolicyDailyCounters;');
 }
 
-/** 10:00 Bangkok on 2026-12-09, 03:00 UTC. */
 export const NOW = '2026-12-09T03:00:00.000Z';
 
-/**
- * Registers hooks that connect to the test database, build the app on a clock the test can
- * move, and empty every table before each test.
- */
 export function useTestApp(options: Omit<AppOptions, 'db' | 'clock'> = {}) {
   let db: sql.ConnectionPool | undefined;
   let app: Express | undefined;
@@ -51,7 +46,6 @@ export function useTestApp(options: Omit<AppOptions, 'db' | 'clock'> = {}) {
 
 let sequence = 0;
 
-/** A valid customer body with a unique national ID and email. */
 export function customerBody(overrides: Record<string, unknown> = {}) {
   sequence++;
   return {
@@ -87,7 +81,6 @@ const PROBLEM_TYPES = {
   500: ['Internal Server Error', 'https://example.com/errors/internal-server-error'],
 } as const;
 
-/** Asserts the whole ProblemDetails body, so a missing or extra key fails the test. */
 export function expectProblem(
   res: Response,
   status: keyof typeof PROBLEM_TYPES,

@@ -13,19 +13,17 @@ export function parse<S extends z.ZodType>(schema: S, input: unknown): z.output<
   throw validationError(errors);
 }
 
-/** A route id that is not a GUID names no entity, so it is a 404 like an unknown GUID. */
 export function parseId<S extends z.ZodType>(schema: S, raw: unknown, notFoundDetail: string): z.output<S> {
   const result = schema.safeParse(raw);
   if (!result.success) throw notFound(notFoundDetail);
   return result.data;
 }
 
-// z.guid, not z.uuid: EF Core writes sequential GUIDs that fail the RFC version check.
+// z.guid, not z.uuid: EF Core writes sequential GUIDs that fail the RFC variant check.
 export function guid(params?: Parameters<typeof z.guid>[0]) {
   return z.guid(params).transform((value) => value.toLowerCase());
 }
 
-// Messages follow FluentValidation's defaults, so clients see what the .NET API said.
 export const required = (label: string) => `'${label}' must not be empty.`;
 
 export const jsonObject = { error: 'Request body must be a JSON object.' };
@@ -44,7 +42,6 @@ export function requiredText(label: string) {
   return z.string(typeError(label, 'a string')).refine((value) => value.trim() !== '', required(label));
 }
 
-/** Matches an enum name case-insensitively and yields the canonical name. */
 export function enumName<const T extends readonly [string, ...string[]]>(values: T, message: (input: unknown) => string) {
   return z.string({ error: (issue) => message(issue.input) }).transform((input, ctx): T[number] => {
     const match = values.find((value) => value.toLowerCase() === input.toLowerCase());
@@ -56,7 +53,6 @@ export function enumName<const T extends readonly [string, ...string[]]>(values:
 
 const notValidFor = (name: string) => (input: unknown) => `The value '${String(input)}' is not valid for ${name}.`;
 
-/** A query value that is absent or empty means "not given", as with ASP.NET model binding. */
 export function optionalQuery<S extends z.ZodType>(schema: S) {
   return z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
 }

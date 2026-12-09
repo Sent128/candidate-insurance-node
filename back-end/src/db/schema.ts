@@ -1,8 +1,6 @@
 import sql from 'mssql';
 import { connect, type DbConfig } from './pool.js';
 
-// The EF Core migration 20261124154058_InitialCreate, one guarded statement per object, so a
-// rerun or a run after a crash at any statement creates only what is missing.
 const table = (name: string, ddl: string) => `IF OBJECT_ID(N'[dbo].[${name}]', N'U') IS NULL\n${ddl}`;
 const index = (name: string, tableName: string, ddl: string) =>
   `IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'${name}' AND object_id = OBJECT_ID(N'[dbo].[${tableName}]'))\n${ddl}`;
@@ -79,7 +77,6 @@ const STATEMENTS = [
   ),
 ];
 
-// Another process got there between our existence check and the CREATE: the object exists.
 const ALREADY_EXISTS = new Set<number | undefined>([1801, 2714, 1913]);
 
 async function runIdempotent(pool: sql.ConnectionPool, statement: (request: sql.Request) => Promise<unknown>) {
@@ -109,7 +106,6 @@ export async function applySchema(pool: sql.ConnectionPool): Promise<void> {
   for (const statement of STATEMENTS) await runIdempotent(pool, (request) => request.batch(statement));
 }
 
-/** Creates the database if it is missing, then applies the schema. Safe to run any number of times. */
 export async function migrate(config: DbConfig): Promise<void> {
   await ensureDatabase(config);
   const pool = await connect(config);

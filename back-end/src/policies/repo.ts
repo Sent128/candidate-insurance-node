@@ -44,7 +44,6 @@ export async function findPolicy(db: Db, id: PolicyId): Promise<Policy | null> {
   return rows.max(1).parse(result.recordset)[0] ?? null;
 }
 
-/** Draws the next POL-YYYYMMDD-NNNN for the UTC date of `now` in one atomic statement. */
 export async function nextPolicyNumber(db: Db, now: Date): Promise<string> {
   const dateKey = now.toISOString().slice(0, 10).replaceAll('-', '');
   const result = await db.request().input('dateKey', sql.NVarChar(450), dateKey).query(`
@@ -85,7 +84,6 @@ export async function insertPolicyRow(db: Db, input: PolicyRowInput, now: Date):
 
 const POLICY_NUMBER_ATTEMPTS = 3;
 
-/** Inserts a Draft under a fresh policy number, drawing again if the number is already taken. */
 export async function insertPolicy(db: Db, input: PolicyInput, now: Date): Promise<Policy> {
   for (let attempt = 1; attempt <= POLICY_NUMBER_ATTEMPTS; attempt++) {
     const policyNumber = await nextPolicyNumber(db, now);
@@ -98,10 +96,6 @@ export async function insertPolicy(db: Db, input: PolicyInput, now: Date): Promi
   throw conflict('Unable to generate unique policy number.');
 }
 
-/**
- * Writes `next` over the stored row only if the row still has the row version that `next` was
- * read with, so a concurrent write between our read and this update is a 409, not lost.
- */
 export async function savePolicy(db: Db, next: Policy, now: Date): Promise<Policy> {
   const result = await db
     .request()

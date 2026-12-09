@@ -122,7 +122,6 @@ const instant = (label: string) =>
     return z.NEVER;
   }).meta({ description: 'ISO-8601 date or date-time. Without an offset it is read as UTC.' });
 
-// decimal(18,2) holds 16 integer digits. The lower bound is the term rule `> 0`.
 const DECIMAL_18_2_LIMIT = 1e16;
 
 const money = (label: string) =>
@@ -163,7 +162,6 @@ export const policyBodySchema = z
         for (const message of messages) ctx.addIssue({ code: 'custom', path: [field], message });
       }
     },
-    // Term rules need the body and every term field parsed; whatever failed reports its own issue.
     {
       when: (payload) =>
         payload.issues.every((issue) => issue.path?.[0] !== undefined && !TERM_FIELDS.has(String(issue.path[0]))),

@@ -1,4 +1,3 @@
-// Tuple order is the int that SQL Server stores (EF Core maps enums to int).
 export const PRODUCT_TYPES = ['Life', 'Health', 'Motor', 'Travel'] as const;
 export const POLICY_STATUSES = ['Draft', 'Active', 'Cancelled', 'Expired'] as const;
 
@@ -18,7 +17,6 @@ export function canTransition(from: PolicyStatus, to: PolicyStatus): boolean {
   return TRANSITIONS[from].includes(to);
 }
 
-/** Terms can be changed, and the policy deleted, only while it is a Draft. */
 export function isEditable(status: PolicyStatus): boolean {
   return status === 'Draft';
 }
@@ -68,17 +66,14 @@ export function ageErrors(terms: Pick<Terms, 'productType' | 'startDate'>, dateO
   return age < min || age > max ? { dateOfBirth: [`Age at startDate must be between ${min} and ${max}.`] } : {};
 }
 
-/** Whole years from a 'YYYY-MM-DD' birth date to the UTC calendar date of `at`. */
 export function ageAt(dateOfBirth: string, at: Date): number {
   const dob = utcDate(dateOfBirth);
   const atDay = utcDate(isoDateOf(at));
   let age = atDay.getUTCFullYear() - dob.getUTCFullYear();
-  // Same clamp as .NET's `atDate < dob.AddYears(age)`, so a Feb 29 birthday counts on Feb 28.
   if (atDay.getTime() < addYearsUtc(dob, age).getTime()) age--;
   return age;
 }
 
-/** .NET DateTime.AddYears: Feb 29 becomes Feb 28 when the target year is not a leap year. */
 export function addYearsUtc(date: Date, years: number): Date {
   const year = date.getUTCFullYear() + years;
   const month = date.getUTCMonth();

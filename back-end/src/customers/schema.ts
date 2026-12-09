@@ -49,14 +49,11 @@ export const customerRowSchema = z
 
 const isIsoDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && isoDateOf(utcDate(value)) === value;
 
-// FluentValidation's EmailAddress rule: one '@', neither first nor last. Rows the .NET API
-// accepted must stay editable here.
 const isEmailAddress = (value: string) => {
   const at = value.indexOf('@');
   return at > 0 && at < value.length - 1 && at === value.lastIndexOf('@');
 };
 
-/** `today` is the clock's UTC date, 'YYYY-MM-DD'. */
 export function customerBodySchema(today: string) {
   return z.object(
     {

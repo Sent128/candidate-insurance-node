@@ -15,7 +15,6 @@ export default defineConfig(
     },
   },
   {
-    // Tests read untyped JSON response bodies.
     files: ['test/**/*.ts'],
     rules: {
       '@typescript-eslint/no-unsafe-argument': 'off',

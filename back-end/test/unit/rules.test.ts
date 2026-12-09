@@ -27,7 +27,6 @@ describe('ageAt', () => {
   });
 
   it('uses the UTC calendar date of the instant', () => {
-    // 2018-06-14T20:00:00-05:00 is June 15 in UTC.
     expect(ageAt('2000-06-15', at('2018-06-14T20:00:00-05:00'))).toBe(18);
   });
 });

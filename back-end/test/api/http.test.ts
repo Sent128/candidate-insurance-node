@@ -9,7 +9,6 @@ import { expectProblem, TRACE_ID, useTestApp, VALIDATION } from './support.js';
 
 const t = useTestApp({ swagger: true, corsOrigins: ['http://localhost:3000', 'https://app.example.com'] });
 
-/** An app whose pool was never connected, so every query fails, logging into `lines`. */
 function brokenApp(lines: Record<string, unknown>[] = []) {
   const sink = new Writable({
     write(chunk: Buffer, _encoding, done) {

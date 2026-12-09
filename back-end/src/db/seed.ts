@@ -3,10 +3,6 @@ import { insertCustomer } from '../customers/repo.js';
 import { withCheckDigit } from '../customers/thai-national-id.js';
 import { insertPolicyRow } from '../policies/repo.js';
 
-/**
- * The data PolicyHubSeed.cs writes: 10 customers and 20 Health Draft policies. Runs only when
- * the Customers table is empty, in one transaction. Returns whether it wrote anything.
- */
 export async function seed(pool: sql.ConnectionPool, now: Date): Promise<boolean> {
   const tx = new sql.Transaction(pool);
   await tx.begin();
@@ -33,7 +29,6 @@ export async function seed(pool: sql.ConnectionPool, now: Date): Promise<boolean
       );
       customers.push(customer);
     }
-    // Policy i (1..20) belongs to customers[i % 10], as in PolicyHubSeed.cs.
     const owners = [...customers.slice(1), ...customers.slice(0, 1)];
     for (const [index, owner] of [...owners, ...owners].entries()) {
       await insertPolicyRow(

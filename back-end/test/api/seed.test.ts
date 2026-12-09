@@ -42,7 +42,6 @@ describe('seed', () => {
     for (const policy of policies.body.items) {
       const i = Number(policy.policyNumber.slice(-4));
       expect(policy).toMatchObject({
-        // Policy i belongs to customers[i % 10], the customer named First{(i % 10) + 1}.
         customerId: byName.get(`First${(i % 10) + 1}`)?.id,
         productType: 'Health',
         sumInsured: 100000,
