@@ -54,7 +54,7 @@ const isEmailAddress = (value: string) => {
   return at > 0 && at < value.length - 1 && at === value.lastIndexOf('@');
 };
 
-export function customerBodySchema(today: string) {
+export function customerBodySchema(todayIsoDate: string) {
   return z.object(
     {
     nationalId: requiredText('National Id')
@@ -68,7 +68,7 @@ export function customerBodySchema(today: string) {
         (dob) => dob.trim() === '' || isIsoDate(dob),
         'DateOfBirth must be a valid date in YYYY-MM-DD format.',
       )
-      .refine((dob) => !isIsoDate(dob) || dob <= today, 'DateOfBirth must not be in the future.')
+      .refine((dob) => !isIsoDate(dob) || dob <= todayIsoDate, 'DateOfBirth must not be in the future.')
       .meta({ format: 'date' }),
     email: requiredText('Email')
       .refine((email) => email.trim() === '' || isEmailAddress(email), "'Email' is not a valid email address.")

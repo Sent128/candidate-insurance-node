@@ -1,12 +1,12 @@
 import sql from 'mssql';
 import { connect, type DbConfig } from './pool.js';
 
-const table = (name: string, ddl: string) => `IF OBJECT_ID(N'[dbo].[${name}]', N'U') IS NULL\n${ddl}`;
-const index = (name: string, tableName: string, ddl: string) =>
+const createTableIfMissing = (name: string, ddl: string) => `IF OBJECT_ID(N'[dbo].[${name}]', N'U') IS NULL\n${ddl}`;
+const createIndexIfMissing = (name: string, tableName: string, ddl: string) =>
   `IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'${name}' AND object_id = OBJECT_ID(N'[dbo].[${tableName}]'))\n${ddl}`;
 
 const STATEMENTS = [
-  table(
+  createTableIfMissing(
     'Customers',
     `CREATE TABLE [Customers] (
     [Id] uniqueidentifier NOT NULL,
@@ -22,7 +22,7 @@ const STATEMENTS = [
     CONSTRAINT [PK_Customers] PRIMARY KEY ([Id])
 );`,
   ),
-  table(
+  createTableIfMissing(
     'PolicyDailyCounters',
     `CREATE TABLE [PolicyDailyCounters] (
     [DateKey] nvarchar(450) NOT NULL,
@@ -31,7 +31,7 @@ const STATEMENTS = [
     CONSTRAINT [PK_PolicyDailyCounters] PRIMARY KEY ([DateKey])
 );`,
   ),
-  table(
+  createTableIfMissing(
     'Policies',
     `CREATE TABLE [Policies] (
     [Id] uniqueidentifier NOT NULL,
@@ -52,25 +52,25 @@ const STATEMENTS = [
     CONSTRAINT [FK_Policies_Customers_CustomerId] FOREIGN KEY ([CustomerId]) REFERENCES [Customers] ([Id]) ON DELETE NO ACTION
 );`,
   ),
-  index(
+  createIndexIfMissing(
     'IX_Customers_Email',
     'Customers',
     'CREATE UNIQUE INDEX [IX_Customers_Email] ON [Customers] ([Email]) WHERE [IsDeleted] = 0;',
   ),
-  index(
+  createIndexIfMissing(
     'IX_Customers_NationalId',
     'Customers',
     'CREATE UNIQUE INDEX [IX_Customers_NationalId] ON [Customers] ([NationalId]) WHERE [IsDeleted] = 0;',
   ),
-  index('IX_Policies_CustomerId', 'Policies', 'CREATE INDEX [IX_Policies_CustomerId] ON [Policies] ([CustomerId]);'),
-  index(
+  createIndexIfMissing('IX_Policies_CustomerId', 'Policies', 'CREATE INDEX [IX_Policies_CustomerId] ON [Policies] ([CustomerId]);'),
+  createIndexIfMissing(
     'IX_Policies_PolicyNumber',
     'Policies',
     'CREATE UNIQUE INDEX [IX_Policies_PolicyNumber] ON [Policies] ([PolicyNumber]);',
   ),
-  index('IX_Policies_ProductType', 'Policies', 'CREATE INDEX [IX_Policies_ProductType] ON [Policies] ([ProductType]);'),
-  index('IX_Policies_Status', 'Policies', 'CREATE INDEX [IX_Policies_Status] ON [Policies] ([Status]);'),
-  index(
+  createIndexIfMissing('IX_Policies_ProductType', 'Policies', 'CREATE INDEX [IX_Policies_ProductType] ON [Policies] ([ProductType]);'),
+  createIndexIfMissing('IX_Policies_Status', 'Policies', 'CREATE INDEX [IX_Policies_Status] ON [Policies] ([Status]);'),
+  createIndexIfMissing(
     'IX_PolicyDailyCounters_DateKey',
     'PolicyDailyCounters',
     'CREATE UNIQUE INDEX [IX_PolicyDailyCounters_DateKey] ON [PolicyDailyCounters] ([DateKey]);',

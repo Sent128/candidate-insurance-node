@@ -4,6 +4,9 @@ export const POLICY_STATUSES = ['Draft', 'Active', 'Cancelled', 'Expired'] as co
 export type ProductType = (typeof PRODUCT_TYPES)[number];
 export type PolicyStatus = (typeof POLICY_STATUSES)[number];
 
+export const PRODUCT_TYPE_CODES: Record<ProductType, number> = { Life: 0, Health: 1, Motor: 2, Travel: 3 };
+export const POLICY_STATUS_CODES: Record<PolicyStatus, number> = { Draft: 0, Active: 1, Cancelled: 2, Expired: 3 };
+
 export type FieldErrors = Record<string, string[]>;
 
 export const TRANSITIONS: Record<PolicyStatus, readonly PolicyStatus[]> = {

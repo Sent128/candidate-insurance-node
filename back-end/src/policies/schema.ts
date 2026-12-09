@@ -11,7 +11,15 @@ import {
   required,
   typeError,
 } from '../http/parse.js';
-import { POLICY_STATUSES, PRODUCT_TYPES, termErrors, type PolicyStatus, type ProductType } from './rules.js';
+import {
+  POLICY_STATUS_CODES,
+  POLICY_STATUSES,
+  PRODUCT_TYPE_CODES,
+  PRODUCT_TYPES,
+  termErrors,
+  type PolicyStatus,
+  type ProductType,
+} from './rules.js';
 
 export const policyIdSchema = guid().brand<'PolicyId'>();
 export type PolicyId = z.output<typeof policyIdSchema>;
@@ -33,9 +41,9 @@ export interface Policy {
   isDeleted: boolean;
 }
 
-function intEnum<const T extends readonly string[]>(values: T) {
+function fromCode<N extends string>(names: readonly N[], codes: Record<N, number>) {
   return z.number().transform((n, ctx) => {
-    const value: T[number] | undefined = values[n];
+    const value = names.find((name) => codes[name] === n);
     if (value !== undefined) return value;
     ctx.issues.push({ code: 'custom', input: n, message: `No enum value for ${n}.` });
     return z.NEVER;
@@ -47,12 +55,12 @@ export const policyRowSchema = z
     Id: policyIdSchema,
     CustomerId: customerIdSchema,
     PolicyNumber: z.string(),
-    ProductType: intEnum(PRODUCT_TYPES),
+    ProductType: fromCode(PRODUCT_TYPES, PRODUCT_TYPE_CODES),
     SumInsured: z.number(),
     Premium: z.number(),
     StartDate: z.date(),
     EndDate: z.date(),
-    Status: intEnum(POLICY_STATUSES),
+    Status: fromCode(POLICY_STATUSES, POLICY_STATUS_CODES),
     CancelReason: z.string().nullable(),
     RowVersion: z.instanceof(Buffer),
     CreatedAt: z.date(),
@@ -131,6 +139,9 @@ const money = (label: string) =>
 
 const TERM_FIELDS = new Set(['productType', 'sumInsured', 'premium', 'startDate', 'endDate']);
 
+const termFieldsParsed = (payload: z.core.ParsePayload) =>
+  payload.issues.every((issue) => issue.path?.[0] !== undefined && !TERM_FIELDS.has(String(issue.path[0])));
+
 const NIL_GUID = '00000000-0000-0000-0000-000000000000';
 
 export const policyBodySchema = z
@@ -162,10 +173,7 @@ export const policyBodySchema = z
         for (const message of messages) ctx.addIssue({ code: 'custom', path: [field], message });
       }
     },
-    {
-      when: (payload) =>
-        payload.issues.every((issue) => issue.path?.[0] !== undefined && !TERM_FIELDS.has(String(issue.path[0]))),
-    },
+    { when: termFieldsParsed },
   );
 
 export type PolicyInput = z.output<typeof policyBodySchema>;

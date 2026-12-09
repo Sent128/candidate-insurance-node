@@ -3,7 +3,7 @@ import { insertCustomer } from '../customers/repo.js';
 import { withCheckDigit } from '../customers/thai-national-id.js';
 import { insertPolicyRow } from '../policies/repo.js';
 
-export async function seed(pool: sql.ConnectionPool, now: Date): Promise<boolean> {
+export async function seedIfEmpty(pool: sql.ConnectionPool, now: Date): Promise<boolean> {
   const tx = new sql.Transaction(pool);
   await tx.begin();
   try {

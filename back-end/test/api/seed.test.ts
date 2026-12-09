@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isValidThaiNationalId } from '../../src/customers/thai-national-id.js';
-import { seed } from '../../src/db/seed.js';
+import { seedIfEmpty } from '../../src/db/seed.js';
 import { useTestApp } from './support.js';
 
 const t = useTestApp();
@@ -8,8 +8,8 @@ const t = useTestApp();
 describe('seed', () => {
   it('writes the PolicyHubSeed.cs data once, only into an empty Customers table', async () => {
     const now = new Date('2026-12-09T03:00:00Z');
-    expect(await seed(t.db, now)).toBe(true);
-    expect(await seed(t.db, now)).toBe(false);
+    expect(await seedIfEmpty(t.db, now)).toBe(true);
+    expect(await seedIfEmpty(t.db, now)).toBe(false);
 
     const customers = await t.api.get('/api/v1/customers?pageSize=100').expect(200);
     expect(customers.body.totalItems).toBe(10);

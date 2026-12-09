@@ -4,7 +4,7 @@ import { systemClock } from './clock.js';
 import { loadConfig } from './config.js';
 import { connect } from './db/pool.js';
 import { migrate } from './db/schema.js';
-import { seed } from './db/seed.js';
+import { seedIfEmpty } from './db/seed.js';
 
 const logger = pino();
 
@@ -20,7 +20,7 @@ try {
   db.on('error', (err: unknown) => {
     logger.error({ err }, 'SQL Server pool error');
   });
-  if (config.isDevelopment && (await seed(db, systemClock()))) logger.info('Seeded development data');
+  if (config.isDevelopment && (await seedIfEmpty(db, systemClock()))) logger.info('Seeded development data');
 
   const app = createApp({
     db,

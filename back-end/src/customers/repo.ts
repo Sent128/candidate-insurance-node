@@ -3,7 +3,7 @@ import sql from 'mssql';
 import { z } from 'zod';
 import { containsPattern, isUniqueViolation, type Db } from '../db/pool.js';
 import { conflict } from '../http/problem.js';
-import { POLICY_STATUSES, utcDate } from '../policies/rules.js';
+import { POLICY_STATUS_CODES, utcDate } from '../policies/rules.js';
 import {
   customerRowSchema,
   type Customer,
@@ -115,7 +115,7 @@ export async function hasActivePolicies(db: Db, id: CustomerId): Promise<boolean
   const result = await db
     .request()
     .input('id', sql.UniqueIdentifier, id)
-    .input('active', sql.Int, POLICY_STATUSES.indexOf('Active'))
+    .input('active', sql.Int, POLICY_STATUS_CODES.Active)
     .query('SELECT TOP (1) 1 AS found FROM Policies WHERE CustomerId = @id AND IsDeleted = 0 AND Status = @active');
   return result.recordset.length > 0;
 }

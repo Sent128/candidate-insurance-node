@@ -3,15 +3,13 @@ import sql from 'mssql';
 import { z } from 'zod';
 import { containsPattern, isUniqueViolation, type Db } from '../db/pool.js';
 import { conflict } from '../http/problem.js';
-import { POLICY_STATUSES, PRODUCT_TYPES, type PolicyStatus } from './rules.js';
+import { POLICY_STATUS_CODES, PRODUCT_TYPE_CODES, type PolicyStatus } from './rules.js';
 import { policyRowSchema, type Policy, type PolicyId, type PolicyInput, type PolicyListQuery } from './schema.js';
 
 const rows = z.array(policyRowSchema);
 const oneRow = z.tuple([policyRowSchema]);
 const countRow = z.tuple([z.object({ total: z.number() })]);
 
-const nullableIndex = <T extends string>(values: readonly T[], value: T | null) =>
-  value === null ? null : values.indexOf(value);
 
 export async function listPolicies(db: Db, query: PolicyListQuery) {
   const where = `
@@ -24,8 +22,8 @@ export async function listPolicies(db: Db, query: PolicyListQuery) {
     .request()
     .input('pattern', sql.NVarChar(sql.MAX), query.search === null ? null : containsPattern(query.search))
     .input('customerId', sql.UniqueIdentifier, query.customerId)
-    .input('productType', sql.Int, nullableIndex(PRODUCT_TYPES, query.productType))
-    .input('status', sql.Int, nullableIndex(POLICY_STATUSES, query.status))
+    .input('productType', sql.Int, query.productType === null ? null : PRODUCT_TYPE_CODES[query.productType])
+    .input('status', sql.Int, query.status === null ? null : POLICY_STATUS_CODES[query.status])
     .input('skip', sql.BigInt, (query.page - 1) * query.pageSize)
     .input('take', sql.Int, query.pageSize).query(`
       SELECT COUNT(*) AS total FROM Policies ${where};
@@ -67,12 +65,12 @@ export async function insertPolicyRow(db: Db, input: PolicyRowInput, now: Date):
     .input('id', sql.UniqueIdentifier, randomUUID())
     .input('policyNumber', sql.NVarChar(30), input.policyNumber)
     .input('customerId', sql.UniqueIdentifier, input.customerId)
-    .input('productType', sql.Int, PRODUCT_TYPES.indexOf(input.productType))
+    .input('productType', sql.Int, PRODUCT_TYPE_CODES[input.productType])
     .input('sumInsured', sql.Decimal(18, 2), input.sumInsured)
     .input('premium', sql.Decimal(18, 2), input.premium)
     .input('startDate', sql.DateTime2, input.startDate)
     .input('endDate', sql.DateTime2, input.endDate)
-    .input('status', sql.Int, POLICY_STATUSES.indexOf(input.status))
+    .input('status', sql.Int, POLICY_STATUS_CODES[input.status])
     .input('now', sql.DateTime2, now).query(`
       INSERT INTO Policies (Id, PolicyNumber, CustomerId, ProductType, SumInsured, Premium, StartDate, EndDate,
                             Status, CancelReason, CreatedAt, UpdatedAt, IsDeleted)
@@ -102,12 +100,12 @@ export async function savePolicy(db: Db, next: Policy, now: Date): Promise<Polic
     .input('id', sql.UniqueIdentifier, next.id)
     .input('rowVersion', sql.VarBinary(8), next.rowVersion)
     .input('customerId', sql.UniqueIdentifier, next.customerId)
-    .input('productType', sql.Int, PRODUCT_TYPES.indexOf(next.productType))
+    .input('productType', sql.Int, PRODUCT_TYPE_CODES[next.productType])
     .input('sumInsured', sql.Decimal(18, 2), next.sumInsured)
     .input('premium', sql.Decimal(18, 2), next.premium)
     .input('startDate', sql.DateTime2, next.startDate)
     .input('endDate', sql.DateTime2, next.endDate)
-    .input('status', sql.Int, POLICY_STATUSES.indexOf(next.status))
+    .input('status', sql.Int, POLICY_STATUS_CODES[next.status])
     .input('cancelReason', sql.NVarChar(500), next.cancelReason)
     .input('isDeleted', sql.Bit, next.isDeleted)
     .input('now', sql.DateTime2, now).query(`
